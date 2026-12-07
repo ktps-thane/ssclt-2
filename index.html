@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สมุดลูกค้าประกัน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a calm, trustworthy work tool for one insurance agent; warm, plain Thai labels.
+   IDEA: the agent's card file — each customer is an index card with family and policies clipped to it.
+   PICTURE: the working list + open card is the picture; a "coming up" strip of due premiums and birthdays on top.
+   COLOUR and TYPE: deep teal ground band, white cards, coral accent for things due; IBM Plex Sans Thai.
+   LAYOUT: list left / card right above 900px; stacked list → card on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f5,#0e1716);--card:light-dark(#fff,#16211f);--ink:light-dark(#122221,#e6eeec);
+--mute:light-dark(#5b6e6b,#9db0ac);--line:light-dark(#dfe6e4,#26332f);--teal:light-dark(#0f4c5c,#1d6b7d);
+--teal2:light-dark(#e3eff0,#173236);--acc:light-dark(#d9534a,#ff7b6e);--acc2:light-dark(#fdecea,#3a1f1c);--ok:light-dark(#2f7d4f,#6fcf97)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--teal);color:#fff;padding:22px max(4vw,16px) 70px}
+.hrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:0;font-weight:700}
+.sub{opacity:.85;font-size:14px;margin-top:4px}
+main{max-width:1240px;margin:-50px auto 40px;padding:0 max(4vw,16px)}
+.up{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-bottom:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box h3{margin:0 0 8px;font-size:16px}
+.mini{list-style:none;margin:0;padding:0;font-size:14px}
+.mini li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.mini li:first-child{border-top:0}.mini .d{white-space:nowrap;color:var(--acc);font-weight:600}
+.wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.list{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.cust{flex:1;overflow:auto;margin:10px -6px 0;padding:0 6px}
+.ci{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px;color:inherit;font:inherit;cursor:pointer;min-height:44px}
+.ci:hover{background:var(--teal2)}.ci.on{background:var(--teal);color:#fff}.ci.on .m{color:#dbe9ea}
+.ci b{display:block;font-weight:600}.m{font-size:13px;color:var(--mute)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:9px;padding:8px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.hb{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#fff}
+.ghost{background:none;border-color:transparent;color:var(--mute)}
+.danger{color:var(--acc)}
+.card h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0}
+.chead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px 16px;margin:10px 0 4px}
+.facts div{font-size:15px}.facts span{display:block;font-size:13px;color:var(--mute)}
+.sec{margin-top:22px}.sec>.t{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.sec h3{margin:0;font-size:18px}
+.fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
+.chip{border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--bg)}
+.chip .r{font-size:13px;color:var(--mute)}
+.pol{border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;background:var(--bg)}
+.pol.lapsed{border-left-color:var(--mute);opacity:.75}.pol.due{border-left-color:var(--acc)}
+.prow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--teal2);color:var(--ink);white-space:nowrap}
+.tag.due{background:var(--acc2);color:var(--acc)}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tot{display:flex;flex-wrap:wrap;gap:8px 24px;margin:6px 0 10px;font-size:14px;color:var(--mute)}.tot b{color:var(--ink);font-size:18px}
+.empty{color:var(--mute);text-align:center;padding:30px 10px}
+.back{display:none}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,20,20,.5)}
+dialog form{padding:20px;display:grid;gap:12px;max-height:88vh;overflow:auto}
+dialog h3{margin:0;font-size:20px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:4px}.acts .sp{margin-right:auto}
+.note{font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.list{position:static;max-height:none}
+ .wrap.open .list{display:none}.wrap:not(.open) .card{display:none}.back{display:inline-block}}
+@media(max-width:520px){.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="hrow">
+ <div><h1>สมุดลูกค้าประกัน</h1><div class="sub" id="sub">ลูกค้าแต่ละคน ครอบครัว และกรมธรรม์ที่ซื้อไว้</div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="hb" id="bBackup">สำรอง / นำเข้า</button><button class="pri" id="bAdd">+ เพิ่มลูกค้า</button></div>
+</div></header>
+<main>
+ <section class="up">
+  <div class="box"><h3>เบี้ยครบกำหนดใน 30 วัน</h3><ul class="mini" id="upDue"></ul></div>
+  <div class="box"><h3>วันเกิดเดือนนี้</h3><ul class="mini" id="upBd"></ul></div>
+ </section>
+ <div class="wrap" id="wrap">
+  <aside class="box list">
+   <input id="q" type="search" placeholder="ค้นหา ชื่อ ชื่อเล่น เบอร์ เลขกรมธรรม์ ชื่อลูก…" aria-label="ค้นหา">
+   <div class="cust" id="cust"></div>
+  </aside>
+  <section class="box card" id="card"></section>
+ </div>
+</main>
+
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const TYPES=['ประกันชีวิต','ประกันสุขภาพ','ประกันอุบัติเหตุ','ประกันโรคร้ายแรง','สะสมทรัพย์/บำนาญ','ประกันรถยนต์','ประกันบ้าน/อัคคีภัย','ประกันเดินทาง','อื่น ๆ'];
+const MODES={y:['รายปี',12],h:['ราย 6 เดือน',6],q:['ราย 3 เดือน',3],m:['รายเดือน',1],s:['ชำระครั้งเดียว',0]};
+const STAT={a:'มีผลบังคับ',w:'รอชำระ/ผ่อนผัน',l:'ขาดอายุ',e:'ครบสัญญา/ยกเลิก'};
+const RELS=['คู่สมรส','ลูก','พ่อ','แม่','พี่น้อง','หลาน','อื่น ๆ'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const pd=s=>{if(!s)return null;const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const fd=s=>{const d=typeof s==='string'?pd(s):s;return d?d.getDate()+' '+TH[d.getMonth()]+' '+(d.getFullYear()+543):'-'};
+const money=n=>n||n===0?Number(n).toLocaleString('th-TH')+' บาท':'-';
+const age=s=>{const b=pd(s);if(!b)return'';const t=today();let a=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))a--;return a+' ปี'};
+const daysTo=d=>Math.round((d-today())/864e5);
+
+let customers=[],sel=null,db=null,col=null;
+
+/* next premium due: explicit date wins, else roll start date forward by the payment period */
+function nextDue(p){
+ if(p.status==='l'||p.status==='e')return null;
+ if(p.due)return pd(p.due);
+ const st=pd(p.start),per=(MODES[p.mode]||[])[1];if(!st||!per)return null;
+ const t=today();let d=new Date(st),i=0;
+ while(d<t&&i<2000){i++;d=new Date(st.getFullYear(),st.getMonth()+per*i,st.getDate())}
+ return d;
+}
+const annual=p=>{const per=(MODES[p.mode]||[])[1];return per&&(p.status==='a'||p.status==='w')?Number(p.premium||0)*12/per:0};
+
+/* ---------- storage: private per-person db, else this browser ---------- */
+const LS='ins-customers-v1';
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return[]}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(customers))}catch(e){}}
+async function saveCust(c){
+ c.updated=Date.now();
+ const i=customers.findIndex(x=>x.id===c.id);if(i<0)customers.push(c);else customers[i]=c;
+ lsSave();render();
+ if(col){try{await col.doc(c.id).set(JSON.parse(JSON.stringify(c)))}catch(e){toast('บันทึกออนไลน์ไม่สำเร็จ เก็บไว้ในเครื่องนี้ก่อน')}}
+}
+async function delCust(id){
+ customers=customers.filter(x=>x.id!==id);if(sel===id)sel=null;lsSave();render();
+ if(col){try{await col.doc(id).delete()}catch(e){toast('ลบออนไลน์ไม่สำเร็จ')}}
+}
+async function initDb(){
+ try{
+  if(!window.claude||!claude.use)return;
+  db=await claude.use('db');const user=await claude.use('user');
+  if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  col=db.collection('data/users/'+id+'/customers');
+  const timer=setTimeout(()=>{$('#sub').textContent='ต่อฐานข้อมูลออนไลน์ไม่ได้ ใช้ข้อมูลในเครื่องนี้'},10000);
+  const local=lsLoad();let first=true;
+  col.onSnapshot(snap=>{
+   clearTimeout(timer);
+   const rows=(snap.docs||snap).map(d=>typeof d.data==='function'?d.data():d.data||d);
+   if(first&&!rows.length&&local.length){first=false;local.forEach(c=>col.doc(c.id).set(c).catch(()=>{}));return}
+   first=false;customers=rows.filter(r=>r&&r.id);lsSave();
+   $('#sub').textContent='ข้อมูลเก็บแบบส่วนตัว เห็นได้เฉพาะเจ้าของบัญชี · เปิดได้ทุกเครื่อง';render();
+  },()=>{clearTimeout(timer);$('#sub').textContent='ใช้ข้อมูลในเครื่องนี้ (ออฟไลน์)'});
+ }catch(e){}
+}
+
+/* ---------- render ---------- */
+const fullName=c=>(c.name||'(ไม่มีชื่อ)')+(c.nick?' ('+c.nick+')':'');
+function render(){renderUp();renderList();renderCard()}
+function renderUp(){
+ const due=[],bd=[],t=today(),m=t.getMonth();
+ customers.forEach(c=>{
+  (c.policies||[]).forEach(p=>{const d=nextDue(p);if(d){const n=daysTo(d);if(n>=0&&n<=30)due.push({c,p,d,n})}});
+  [{name:c.name,nick:c.nick,bday:c.bday,rel:''},...(c.family||[])].forEach(f=>{const b=pd(f.bday);if(b&&b.getMonth()===m)bd.push({c,f,day:b.getDate()})});
+ });
+ due.sort((a,b)=>a.n-b.n);bd.sort((a,b)=>a.day-b.day);
+ $('#upDue').innerHTML=due.length?due.slice(0,8).map(x=>`<li data-id="${esc(x.c.id)}"><span>${esc(x.c.nick||x.c.name)} · ${esc(x.p.plan||x.p.type)} <span class="m num">${esc(money(x.p.premium))}</span></span><span class="d">${x.n===0?'วันนี้':'อีก '+x.n+' วัน'}</span></li>`).join(''):'<li class="m" style="cursor:default">ไม่มีเบี้ยครบกำหนดช่วงนี้</li>';
+ $('#upBd').innerHTML=bd.length?bd.slice(0,8).map(x=>`<li data-id="${esc(x.c.id)}"><span>${esc(x.f.nick||x.f.name)}${x.f.rel?` <span class="m">(${esc(x.f.rel)}ของ${esc(x.c.nick||x.c.name)})</span>`:''}</span><span class="d" style="color:var(--teal)">${x.day} ${TH[m]}</span></li>`).join(''):'<li class="m" style="cursor:default">ไม่มีใครเกิดเดือนนี้</li>';
+}
+function match(c,q){
+ if(!q)return true;q=q.toLowerCase();
+ const hay=[c.name,c.nick,c.phone,c.line,c.addr,c.job,c.note,...(c.family||[]).flatMap(f=>[f.name,f.nick]),...(c.policies||[]).flatMap(p=>[p.no,p.plan,p.company,p.type])].join(' ').toLowerCase();
+ return hay.includes(q);
+}
+function renderList(){
+ const q=$('#q').value.trim();
+ const rows=customers.filter(c=>match(c,q)).sort((a,b)=>(a.name||'').localeCompare(b.name||'','th'));
+ $('#cust').innerHTML=rows.length?rows.map(c=>{
+  const act=(c.policies||[]).filter(p=>p.status==='a'||p.status==='w').length;
+  return `<button class="ci${c.id===sel?' on':''}" data-id="${esc(c.id)}"><b>${esc(fullName(c))}</b><span class="m">${act} กรมธรรม์${c.phone?' · '+esc(c.phone):''}</span></button>`}).join('')
+  :`<div class="empty">${customers.length?'ไม่พบลูกค้าที่ค้นหา':'ยังไม่มีลูกค้า<br>กด “+ เพิ่มลูกค้า” เพื่อเริ่ม<br><br><button id="bDemo">ลองใส่ข้อมูลตัวอย่าง</button>'}</div>`;
+}
+function renderCard(){
+ const c=customers.find(x=>x.id===sel);$('#wrap').classList.toggle('open',!!c);
+ if(!c){$('#card').innerHTML=`<div class="empty">${customers.length?'เลือกลูกค้าจากรายชื่อด้านซ้ายเพื่อดูรายละเอียด':'เพิ่มลูกค้าคนแรก แล้วบันทึกครอบครัวและกรมธรรม์ของเขาได้ที่นี่'}</div>`;return}
+ const pols=(c.policies||[]).slice().sort((a,b)=>((a.status==='l'||a.status==='e')-(b.status==='l'||b.status==='e')));
+ const act=pols.filter(p=>p.status==='a'||p.status==='w');
+ const sum=act.reduce((s,p)=>s+Number(p.sum||0),0),prem=act.reduce((s,p)=>s+annual(p),0);
+ const f=(l,v)=>v?`<div><span>${l}</span>${esc(v)}</div>`:'';
+ $('#card').innerHTML=`
+ <button class="ghost back" data-a="back">← รายชื่อลูกค้า</button>
+ <div class="chead"><div><h2>${esc(c.name||'(ไม่มีชื่อ)')}</h2>${c.nick?`<div class="m">ชื่อเล่น ${esc(c.nick)}</div>`:''}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="copy">คัดลอกสรุปส่งลูกค้า</button><button data-a="editC">แก้ไข</button></div></div>
+ <div class="facts">${f('โทร',c.phone)}${f('LINE',c.line)}${c.bday?`<div><span>วันเกิด</span>${fd(c.bday)} · ${age(c.bday)}</div>`:''}${f('อาชีพ / ที่ทำงาน',c.job)}${f('ที่อยู่',c.addr)}</div>
+ ${c.note?`<div class="note" style="white-space:pre-wrap;margin-top:6px">📝 ${esc(c.note)}</div>`:''}
+ <div class="sec"><div class="t"><h3>ครอบครัว / คนที่บ้าน</h3><button data-a="addF">+ เพิ่ม</button></div>
+  ${(c.family||[]).length?`<div class="fam">${c.family.map((m,i)=>`<div class="chip" data-a="editF" data-i="${i}"><div class="r">${esc(m.rel||'')}</div><b>${esc(m.name||'')}</b>${m.nick?` <span class="m">(${esc(m.nick)})</span>`:''}${m.bday?`<div class="r">เกิด ${fd(m.bday)} · ${age(m.bday)}</div>`:''}${m.note?`<div class="r">${esc(m.note)}</div>`:''}</div>`).join('')}</div>`:'<div class="note">ยังไม่ได้บันทึก เช่น ภรรยา/สามีชื่ออะไร ลูกชื่ออะไร เรียนที่ไหน</div>'}
+ </div>
+ <div class="sec"><div class="t"><h3>กรมธรรม์ (${pols.length})</h3><button class="pri" data-a="addP">+ เพิ่มกรมธรรม์</button></div>
+  ${act.length?`<div class="tot"><div>มีผลบังคับ<br><b>${act.length}</b> ฉบับ</div><div>ทุนประกันรวม<br><b class="num">${money(sum)}</b></div><div>เบี้ยรวมต่อปี<br><b class="num">${money(Math.round(prem))}</b></div></div>`:''}
+  ${pols.length?pols.map(p=>{const i=c.policies.indexOf(p),d=nextDue(p),n=d?daysTo(d):null,due=n!==null&&n<=30;
+   return `<div class="pol${p.status==='l'||p.status==='e'?' lapsed':''}${due?' due':''}" data-a="editP" data-i="${i}">
+   <div class="prow"><b>${esc(p.plan||p.type)}</b><span class="tag${due?' due':''}">${due?(n<0?'เลยกำหนด':n===0?'ครบวันนี้':'ครบใน '+n+' วัน'):esc(STAT[p.status]||'')}</span></div>
+   <div class="m">${esc(p.type)}${p.company?' · '+esc(p.company):''}${p.no?' · เลขที่ '+esc(p.no):''}${p.insured?' · ผู้เอาประกัน: '+esc(p.insured):''}</div>
+   <div class="prow m" style="margin-top:4px"><span>ทุน <span class="num">${money(p.sum)}</span></span><span>เบี้ย <span class="num">${money(p.premium)}</span> ${esc((MODES[p.mode]||[''])[0])}</span><span>${p.start?'เริ่ม '+fd(p.start):''}${d?' · งวดถัดไป '+fd(d):''}</span></div>
+   ${p.benef?`<div class="m">ผู้รับประโยชน์: ${esc(p.benef)}</div>`:''}${p.note?`<div class="m">${esc(p.note)}</div>`:''}</div>`}).join(''):'<div class="note">ยังไม่มีกรมธรรม์</div>'}
+ </div>`;
+}
+
+/* ---------- forms ---------- */
+const dlg=$('#dlg'),frm=$('#frm');let onSave=null,onDel=null;
+const fld=(k,l,v,t='text',x='')=>`<label>${l}<input name="${k}" type="${t}" value="${esc(v)}" ${x}></label>`;
+const sel_=(k,l,opts,v)=>`<label>${l}<select name="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
+function open(title,body,save,del){
+ frm.innerHTML=`<h3>${title}</h3>${body}<div class="acts">${del?'<button type="button" class="danger sp" data-x="del">ลบ</button>':''}<button type="button" data-x="cancel">ยกเลิก</button><button class="pri" data-x="ok">บันทึก</button></div>`;
+ onSave=save;onDel=del;dlg.showModal();const first=frm.querySelector('input,select');first&&first.focus();
+}
+frm.addEventListener('click',e=>{const x=e.target.dataset.x;if(!x)return;
+ if(x==='cancel'){e.preventDefault();dlg.close()}
+ if(x==='del'){e.preventDefault();if(e.target.dataset.sure){dlg.close();onDel()}else{e.target.dataset.sure=1;e.target.textContent='กดอีกครั้งเพื่อยืนยันการลบ'}}
+});
+frm.addEventListener('submit',e=>{e.preventDefault();const o=Object.fromEntries(new FormData(frm));for(const k in o)o[k]=o[k].trim();if(onSave&&onSave(o)!==false)dlg.close()});
+
+function editCust(c){
+ const n=!c;c=c||{id:uid(),family:[],policies:[]};
+ open(n?'เพิ่มลูกค้า':'แก้ไขข้อมูลลูกค้า',`
+ <div class="g2">${fld('name','ชื่อ - นามสกุล *',c.name,'text','required')}${fld('nick','ชื่อเล่น',c.nick)}</div>
+ <div class="g2">${fld('phone','เบอร์โทร',c.phone,'tel')}${fld('line','LINE ID',c.line)}</div>
+ <div class="g2">${fld('bday','วันเกิด',c.bday,'date')}${fld('job','อาชีพ / ที่ทำงาน',c.job)}</div>
+ <label>ที่อยู่<textarea name="addr">${esc(c.addr)}</textarea></label>
+ <label>บันทึกเพิ่มเติม (นิสัย ความชอบ เรื่องที่คุยไว้)<textarea name="note">${esc(c.note)}</textarea></label>`,
+ o=>{Object.assign(c,o);sel=c.id;saveCust(c)},
+ n?null:()=>delCust(c.id));
+}
+function editFam(c,i){
+ const m=i==null?{}:c.family[i];
+ open(i==null?'เพิ่มคนในครอบครัว':'แก้ไขคนในครอบครัว',`
+ <div class="g2">${sel_('rel','ความสัมพันธ์',RELS.map(r=>[r,r]),m.rel||'ลูก')}${fld('nick','ชื่อเล่น',m.nick)}</div>
+ ${fld('name','ชื่อ - นามสกุล',m.name)}
+ ${fld('bday','วันเกิด',m.bday,'date')}
+ <label>หมายเหตุ (เรียนที่ไหน ทำงานอะไร ฯลฯ)<input name="note" value="${esc(m.note)}"></label>`,
+ o=>{if(!o.name&&!o.nick){toast('ใส่ชื่อหรือชื่อเล่นก่อน');return false}c.family=c.family||[];if(i==null)c.family.push(o);else c.family[i]=o;saveCust(c)},
+ i==null?null:()=>{c.family.splice(i,1);saveCust(c)});
+}
+function editPol(c,i){
+ const p=i==null?{type:TYPES[0],mode:'y',status:'a'}:c.policies[i];
+ const people=[c.name,...(c.family||[]).map(f=>f.name||f.nick)].filter(Boolean);
+ open(i==null?'เพิ่มกรมธรรม์':'แก้ไขกรมธรรม์',`
+ <div class="g2">${sel_('type','ประเภท',TYPES.map(t=>[t,t]),p.type)}${fld('company','บริษัทประกัน',p.company)}</div>
+ <div class="g2">${fld('plan','ชื่อแบบประกัน',p.plan)}${fld('no','เลขที่กรมธรรม์',p.no)}</div>
+ <label>ผู้เอาประกัน<input name="insured" list="ppl" value="${esc(p.insured||c.name)}"><datalist id="ppl">${people.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+ <div class="g2">${fld('sum','ทุนประกัน (บาท)',p.sum,'number','min="0" inputmode="numeric"')}${fld('premium','เบี้ยต่องวด (บาท)',p.premium,'number','min="0" inputmode="numeric"')}</div>
+ <div class="g2">${sel_('mode','การชำระเบี้ย',Object.entries(MODES).map(([k,v])=>[k,v[0]]),p.mode)}${sel_('status','สถานะ',Object.entries(STAT),p.status)}</div>
+ <div class="g2">${fld('start','วันเริ่มสัญญา',p.start,'date')}${fld('due','วันครบชำระงวดถัดไป',p.due,'date')}</div>
+ <div class="note">ถ้าไม่ใส่วันครบชำระ ระบบจะคำนวณจากวันเริ่มสัญญาและงวดชำระให้</div>
+ ${fld('benef','ผู้รับประโยชน์',p.benef)}
+ <label>หมายเหตุ<input name="note" value="${esc(p.note)}"></label>`,
+ o=>{c.policies=c.policies||[];if(i==null)c.policies.push(o);else c.policies[i]=o;saveCust(c)},
+ i==null?null:()=>{c.policies.splice(i,1);saveCust(c)});
+}
+function summary(c){
+ const act=(c.policies||[]).filter(p=>p.status==='a'||p.status==='w');
+ let s=`สวัสดีครับคุณ${c.nick||c.name} สรุปกรมธรรม์ที่มีกับเฮียตอนนี้ ${act.length} ฉบับครับ\n`;
+ act.forEach((p,k)=>{const d=nextDue(p);s+=`\n${k+1}. ${p.plan||p.type} (${p.type})${p.company?' – '+p.company:''}\n   เลขที่ ${p.no||'-'} · ผู้เอาประกัน ${p.insured||c.name}\n   ทุน ${money(p.sum)} · เบี้ย ${money(p.premium)} ${(MODES[p.mode]||[''])[0]}${d?'\n   งวดถัดไป '+fd(d):''}\n`});
+ return s+'\nมีอะไรสอบถามได้ตลอดครับ';
+}
+
+/* ---------- backup ---------- */
+function backup(){
+ open('สำรอง / นำเข้าข้อมูล',`<div class="note">คัดลอกข้อความด้านล่างเก็บไว้ (เช่น ส่งเข้า LINE ตัวเอง) เพื่อสำรองข้อมูล หรือวางข้อมูลที่สำรองไว้แล้วกด “บันทึก” เพื่อนำเข้า (ลูกค้าที่ซ้ำจะถูกอัปเดต)</div>
+ <label>ข้อมูลทั้งหมด (${customers.length} ราย)<textarea name="json" style="min-height:200px;font-size:13px">${esc(JSON.stringify(customers))}</textarea></label>
+ <div><button type="button" id="bCopyAll">คัดลอกทั้งหมด</button></div>`,
+ o=>{let arr;try{arr=JSON.parse(o.json)}catch(e){toast('ข้อมูลไม่ถูกต้อง');return false}
+  if(!Array.isArray(arr)){toast('ข้อมูลไม่ถูกต้อง');return false}
+  const cur=JSON.stringify(customers);if(JSON.stringify(arr)===cur)return;
+  arr.filter(c=>c&&c.id&&typeof c==='object').forEach(c=>saveCust(c));toast('นำเข้าแล้ว '+arr.length+' ราย')});
+ $('#bCopyAll').onclick=()=>copy(JSON.stringify(customers),'คัดลอกข้อมูลสำรองแล้ว');
+}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast('คัดลอกไม่ได้ ลองเลือกข้อความเอง')}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function demo(){
+ const y=today().getFullYear(),mm=String(today().getMonth()+1).padStart(2,'0'),soon=ymd(new Date(today().getTime()+12*864e5));
+ saveCust({id:uid(),name:'สมชาย ใจดี',nick:'ชาย',phone:'081-234-5678',line:'somchai.j',bday:'1978-'+mm+'-15',job:'เจ้าของร้านวัสดุก่อสร้าง',addr:'99/1 ถ.สุขุมวิท ต.ในเมือง',note:'ชอบคุยตอนเย็น ไม่สะดวกรับสายช่วงเช้า',
+  family:[{rel:'คู่สมรส',name:'มาลี ใจดี',nick:'มาลี',bday:'1980-03-02',note:'เป็นครู'},{rel:'ลูก',name:'ด.ช.ภูมิ ใจดี',nick:'น้องภูมิ',bday:'2014-'+mm+'-28',note:'ป.6'},{rel:'ลูก',name:'ด.ญ.ใบเตย ใจดี',nick:'น้องเตย',bday:'2017-09-10',note:''}],
+  policies:[{type:'ประกันชีวิต',company:'บริษัท ก',plan:'ตลอดชีพ 99/20',no:'L-1029384',insured:'สมชาย ใจดี',sum:'1000000',premium:'32500',mode:'y',status:'a',start:(y-4)+soon.slice(4),due:'',benef:'มาลี ใจดี',note:''},
+   {type:'ประกันสุขภาพ',company:'บริษัท ก',plan:'สุขภาพเหมาจ่าย',no:'H-55821',insured:'น้องภูมิ',sum:'5000000',premium:'1850',mode:'m',status:'a',start:(y-1)+'-06-05',due:'',benef:'',note:'ห้องเดี่ยว 4,000/คืน'},
+   {type:'ประกันรถยนต์',company:'บริษัท ข',plan:'ชั้น 1',no:'M-7781',insured:'สมชาย ใจดี',sum:'550000',premium:'18900',mode:'y',status:'l',start:(y-2)+'-02-01',due:'',benef:'',note:'ย้ายไปทำที่อื่น'}]});
+ toast('ใส่ข้อมูลตัวอย่างแล้ว ลบได้จากปุ่มแก้ไข');
+}
+
+/* ---------- events ---------- */
+$('#bAdd').onclick=()=>editCust();
+$('#bBackup').onclick=backup;
+$('#q').addEventListener('input',renderList);
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-id],[data-a],#bDemo');if(!t||t.closest('dialog'))return;
+ if(t.id==='bDemo')return demo();
+ if(t.dataset.id){sel=t.dataset.id;render();if(innerWidth<=900)scrollTo(0,0);return}
+ const c=customers.find(x=>x.id===sel);if(!c&&t.dataset.a!=='back')return;
+ const i=t.dataset.i==null?null:+t.dataset.i;
+ ({back:()=>{sel=null;render()},editC:()=>editCust(c),addF:()=>editFam(c),editF:()=>editFam(c,i),addP:()=>editPol(c),editP:()=>editPol(c,i),copy:()=>copy(summary(c),'คัดลอกสรุปแล้ว วางส่งใน LINE ได้เลย')})[t.dataset.a]?.();
+});
+
+customers=lsLoad();render();initDb();
+}
+</script>
+</body>
+</html>
