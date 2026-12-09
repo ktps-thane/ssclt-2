@@ -344,74 +344,6 @@ A.promoSign = (id, step) => {
 };
 
 /* =====================================================================
-   11) เงินเดือน
-   ===================================================================== */
-PAGES.payroll = () => {
-  const ym = S.p.ym || ymOf(todayStr()); const locked = !!DB.payrollLock[ym];
-  const dept = S.p.dept || '';
-  const list = activeEmps().filter(e => !dept || e.dept === dept);
-  const rows = list.map(e => payrollCalc(e, ym));
-  const sum = k => rows.reduce((s, r) => s + r[k], 0);
-  const inp = (r, f, v) => locked ? money(v) : `<input type="number" class="w80" value="${v || ''}" placeholder="0" onchange="A.payAdj('${ym}','${r.e.id}','${f}',this.value)">`;
-  let html = pageHead('💵 ทำเงินเดือน (Payroll)', `งวด ${thMonth(ym)} · ${locked ? '🔒 ปิดงวดแล้ว' : 'แก้ไขได้'}`,
-    `${deptPicker('dept', dept)}${monthPicker('ym', ym)}<button class="btn" onclick="A.payCSV('${ym}')">⬇️ CSV</button><button class="btn" onclick="A.paySSO('${ym}')">⬇️ ข้อมูลประกันสังคม</button><button class="btn ${locked ? '' : 'primary'}" onclick="A.payLock('${ym}')">${locked ? '🔓 เปิดงวด' : '🔒 ปิดงวด/อนุมัติจ่าย'}</button>`);
-  html += `<div class="grid4"><div class="stat"><small>รายได้รวม</small><b>${money(sum('gross'))}</b></div><div class="stat"><small>ประกันสังคม (ลูกจ้าง)</small><b>${money(sum('sso'))}</b><span class="muted sm">นายจ้างสมทบเท่ากัน</span></div><div class="stat"><small>รายการหักรวม</small><b>${money(sum('totalDed'))}</b></div><div class="stat"><small>จ่ายสุทธิ</small><b>${money(sum('net'))}</b></div></div>`;
-  html += `<div class="card table-wrap"><table class="tbl pay-tbl"><thead><tr><th class="sticky">พนักงาน</th><th>ค่าจ้าง</th><th>วันจ่าย</th><th>ฐาน</th><th>หักขาด/สาย</th><th>เงินเพิ่ม</th><th>เที่ยว</th><th>OT</th><th>รายได้อื่น</th><th>รวมรายได้</th><th>ประกันสังคม</th><th>กยศ.</th><th>ประกันกลุ่ม</th><th>ภาษี</th><th>เบิกล่วงหน้า</th><th>หักอื่น</th><th>สุทธิ</th><th></th></tr></thead><tbody>
-  ${rows.map(r => `<tr><td class="sticky">${empLabel(r.e)}<div class="muted sm">${esc(deptName(r.e.dept))}</div></td><td class="sm">${r.e.payType === 'daily' ? `รายวัน ${money(r.e.dailyRate)}` : 'รายเดือน'}</td><td>${r.e.payType === 'daily' ? r.paidDays : '-'}</td><td>${money(r.base)}</td>
-   <td>${r.absentDed + r.lateDed ? `<span class="err">-${money(r.absentDed + r.lateDed)}</span>` : '-'}</td><td>${money(r.expAllow + r.abilityAllow)}</td>
-   <td>${r.e.tripRate ? inp(r, 'trips', r.trips) + `<div class="muted sm">×${money(r.e.tripRate)} = ${money(r.tripPay)}</div>` : '-'}</td><td>${inp(r, 'ot', r.ot)}</td><td>${inp(r, 'otherIncome', r.otherInc)}</td>
-   <td><b>${money(r.gross)}</b></td><td>${money(r.sso)}</td><td>${money(r.loan)}</td><td>${money(r.ins)}</td>
-   <td>${locked ? money(r.tax) : `<input type="number" class="w80" value="${r.taxManual ? r.tax : ''}" placeholder="${r.tax}" title="เว้นว่าง = ประมาณการอัตโนมัติ" onchange="A.payAdj('${ym}','${r.e.id}','tax',this.value)">`}</td>
-   <td>${inp(r, 'advance', r.advance)}</td><td>${inp(r, 'otherDeduct', r.otherDed)}</td><td><b>${money(r.net)}</b></td><td><button class="btn sm ghost" onclick="A.go('payslip',{ym:'${ym}',emp:'${r.e.id}'})">สลิป</button></td></tr>`).join('')}
-  </tbody><tfoot><tr><th class="sticky">รวม ${rows.length} คน</th><th></th><th></th><th>${money(sum('base'))}</th><th>${money(sum('absentDed') + sum('lateDed'))}</th><th>${money(sum('expAllow') + sum('abilityAllow'))}</th><th>${money(sum('tripPay'))}</th><th>${money(sum('ot'))}</th><th>${money(sum('otherInc'))}</th><th>${money(sum('gross'))}</th><th>${money(sum('sso'))}</th><th>${money(sum('loan'))}</th><th>${money(sum('ins'))}</th><th>${money(sum('tax'))}</th><th>${money(sum('advance'))}</th><th>${money(sum('otherDed'))}</th><th>${money(sum('net'))}</th><th></th></tr></tfoot></table></div>
-  <div class="card info-card sm"><b>หลักการคำนวณ</b><ul>
-   <li>รายเดือน: ฐานเงินเดือน − ขาดงาน (เงินเดือน ÷ 30 × วันขาด) · รายวัน: ค่าจ้าง × วันที่ได้รับค่าจ้าง (มา/สาย/ลาที่ได้รับค่าจ้าง)</li>
-   <li>เงินเพิ่ม: ค่าประสบการณ์ตรงสาย ${money(DB.settings.expPerYear)}/ปี สูงสุด ${DB.settings.expMaxYears} ปี หรือ เงินเพิ่มความสามารถระดับหัวหน้างาน ${money(DB.settings.abilityAllowance)} (ไม่รับทั้งสองพร้อมกัน)</li>
-   <li>ประกันสังคม ${DB.settings.ssoRate}% ของค่าจ้าง ฐานต่ำสุด ${money(DB.settings.ssoMin)} สูงสุด ${money(DB.settings.ssoMax)} บาท (หักสูงสุด ${money(DB.settings.ssoMax * DB.settings.ssoRate / 100)}) — ตั้งค่าได้</li>
-   <li>ภาษีหัก ณ ที่จ่าย: ประมาณการแบบง่าย (หักค่าใช้จ่าย 50% ไม่เกิน 100,000 + ลดหย่อนส่วนตัว 60,000 + ประกันสังคม) — ใส่ตัวเลขจริงทับได้ ควรให้ฝ่ายบัญชีตรวจสอบ</li>
-   <li>หักมาสายจากค่าจ้าง: ${DB.settings.deductLateWage ? 'เปิด (ตามสัดส่วนนาที)' : 'ปิด (ใช้เป็นคะแนนวินัยเท่านั้น)'} · กยศ./ประกันกลุ่ม ตั้งค่ารายคนในประวัติพนักงาน</li></ul></div>`;
-  return html;
-};
-A.payAdj = (ym, id, f, v) => {
-  if (DB.payrollLock[ym]) return toast('งวดนี้ปิดแล้ว', 'err');
-  DB.payroll[ym] = DB.payroll[ym] || {}; DB.payroll[ym][id] = DB.payroll[ym][id] || {};
-  if (v === '') delete DB.payroll[ym][id][f]; else { if (isNaN(+v) || +v < 0) return toast('ตัวเลขไม่ถูกต้อง', 'err'); DB.payroll[ym][id][f] = +v; }
-  audit('แก้ไขเงินเดือน', `${ym} ${id} ${f}=${v}`); saveDB(); render();
-};
-A.payLock = ym => {
-  if (DB.payrollLock[ym]) { if (ME.role !== 'exec' && !confirm('เปิดงวดเพื่อแก้ไข?')) return; delete DB.payrollLock[ym]; audit('เปิดงวดเงินเดือน', ym); }
-  else { if (!confirm(`ปิดงวด ${thMonth(ym)}? พนักงานจะเห็นสลิปเงินเดือนของตนเอง`)) return; DB.payrollLock[ym] = { by: ME.id, at: nowLocal() }; audit('ปิดงวดเงินเดือน', ym); }
-  saveDB(); render();
-};
-A.payCSV = ym => {
-  const rows = [['รหัส', 'ชื่อ', 'แผนก', 'ธนาคาร', 'เลขบัญชี', 'ฐาน', 'หักขาด/สาย', 'เงินเพิ่ม', 'ค่าเที่ยว', 'OT', 'รายได้อื่น', 'รวมรายได้', 'ประกันสังคม', 'กยศ.', 'ประกันกลุ่ม', 'ภาษี', 'เบิกล่วงหน้า', 'หักอื่น', 'สุทธิ']];
-  activeEmps().forEach(e => { const r = payrollCalc(e, ym); rows.push([e.id, e.name, deptName(e.dept), e.bank, e.bankAcc, r.base, r.absentDed + r.lateDed, r.expAllow + r.abilityAllow, r.tripPay, r.ot, r.otherInc, r.gross, r.sso, r.loan, r.ins, r.tax, r.advance, r.otherDed, r.net]); });
-  downloadFile(`payroll_${ym}.csv`, toCSV(rows), 'text/csv;charset=utf-8');
-};
-A.paySSO = ym => {
-  const rows = [['รหัส', 'ชื่อ', 'ค่าจ้างที่ใช้คำนวณ', 'เงินสมทบลูกจ้าง', 'เงินสมทบนายจ้าง']];
-  activeEmps().filter(e => e.sso !== false).forEach(e => { const r = payrollCalc(e, ym); rows.push([e.id, e.name, Math.min(Math.max(r.gross, DB.settings.ssoMin), DB.settings.ssoMax), r.sso, r.sso]); });
-  downloadFile(`sso_${ym}.csv`, toCSV(rows), 'text/csv;charset=utf-8');
-};
-
-PAGES.payslip = () => {
-  const ym = S.p.ym || ymOf(todayStr());
-  const list = isAdmin() ? activeEmps() : [ME];
-  const e = (isAdmin() && empById(S.p.emp)) || ME;
-  let html = pageHead('🧾 สลิปเงินเดือน', '', `${list.length > 1 ? empPicker('emp', list, e.id) : ''}${monthPicker('ym', ym)}<button class="btn" onclick="window.print()">🖨️ พิมพ์</button><button class="btn ghost" onclick="A.changePin()">🔑 เปลี่ยน PIN</button>`);
-  if (!isAdmin() && !DB.payrollLock[ym]) return html + `<div class="card">งวด ${thMonth(ym)} ยังไม่ปิดงวด — สลิปจะแสดงเมื่อฝ่ายบุคคลปิดงวดและอนุมัติจ่ายแล้ว</div>`;
-  const r = payrollCalc(e, ym);
-  const line = (l, v, neg) => v ? `<tr><td>${l}</td><td class="num">${neg ? '-' : ''}${money(v)}</td></tr>` : '';
-  html += `<div class="card slip"><div class="slip-head"><img src="${LOGO}" alt="SSC"><div><b>${esc(DB.settings.company)}</b><div>ใบแจ้งเงินเดือน (Pay Slip) งวด ${thMonth(ym)}</div></div>${!DB.payrollLock[ym] ? '<span class="badge warn">ฉบับร่าง</span>' : ''}</div>
-   <div class="grid3 sm"><div>รหัส: <b>${esc(e.id)}</b></div><div>ชื่อ: <b>${esc(e.name)}</b></div><div>ตำแหน่ง: ${esc(e.position)} (${esc(e.grade)})</div><div>แผนก: ${esc(deptName(e.dept))}</div><div>บัญชี: ${esc(e.bank || '-')} ${esc(e.bankAcc || '')}</div><div>${e.payType === 'daily' ? `รายวัน ${money(e.dailyRate)} × ${r.paidDays} วัน` : 'รายเดือน'}</div></div>
-   <div class="grid2"><table class="tbl"><tr><th colspan="2">รายได้</th></tr>${line(e.payType === 'daily' ? 'ค่าจ้างรายวัน' : 'เงินเดือน', r.base)}${line('หักขาดงาน', r.absentDed, true)}${line('หักมาสาย', r.lateDed, true)}${line('ค่าประสบการณ์ตรงสาย', r.expAllow)}${line('เงินเพิ่มความสามารถระดับหัวหน้างาน', r.abilityAllow)}${line(`ค่าเที่ยว (${r.trips} เที่ยว)`, r.tripPay)}${line('ค่าล่วงเวลา (OT)', r.ot)}${line('รายได้อื่น', r.otherInc)}<tr><th>รวมรายได้</th><th class="num">${money(r.gross)}</th></tr></table>
-   <table class="tbl"><tr><th colspan="2">รายการหัก</th></tr>${line('ประกันสังคม', r.sso)}${line('กยศ.', r.loan)}${line('ประกันกลุ่ม', r.ins)}${line('ภาษีหัก ณ ที่จ่าย', r.tax)}${line('เบิกล่วงหน้า', r.advance)}${line('หักอื่นๆ', r.otherDed)}<tr><th>รวมรายการหัก</th><th class="num">${money(r.totalDed)}</th></tr></table></div>
-   <div class="net">เงินได้สุทธิ <b>${money(r.net)}</b> บาท</div>
-   <p class="muted sm">สถิติเวลาทำงานเดือนนี้: มา ${r.c.present} · สาย ${r.c.late} ครั้ง (${r.c.lateMin} นาที) · ขาด ${r.c.absent} · ลาป่วย ${r.c.sick} · ลากิจ ${r.c.personal} · พักร้อน ${r.c.vacation}</p></div>`;
-  return html;
-};
-
-/* =====================================================================
    12) ตั้งค่า KPI
    ===================================================================== */
 PAGES.kpisettings = () => {
@@ -423,11 +355,11 @@ PAGES.kpisettings = () => {
   const ws = set.reduce((s, k) => s + (+k.weight || 0), 0);
   let html = pageHead('🎯 ตั้งค่า KPI รายตำแหน่ง', 'เป้าหมายทั้งหมดเป็นข้อเสนอ — แนะนำทดลองเก็บข้อมูล 3 เดือนก่อนใช้จริง ทุกตัวชี้วัดคิดรายเดือน หัวหน้ารวบรวม ผู้จัดการตรวจสอบ',
     `<select onchange="A.set('set', this.value)">${Object.keys(DB.kpiSets).map(s => opt(s, KPI_SET_NAMES[s] || s, setId)).join('')}</select>`);
-  html += `<div class="card table-wrap"><table class="tbl"><tr><th>ตัวชี้วัด</th><th>ประเภท</th><th>เป้า (%)</th><th>น้ำหนัก</th><th>หน่วยที่กรอก</th><th>หลักฐาน</th><th></th></tr>
+  html += `<div class="card table-wrap"><table class="tbl"><tr><th>ตัวชี้วัด</th><th>ประเภท</th><th>เป้า (%)</th><th>น้ำหนัก</th><th>หน่วยที่กรอก</th><th>หลักฐาน</th><th title="นับเป็นการรับโทรศัพท์">📞</th><th></th></tr>
   ${set.map((k, i) => `<tr><td><input id="ks-n-${i}" value="${esc(k.name)}"></td><td><select id="ks-t-${i}">${opt('rate', 'อัตราถูกต้อง (ทำ/ผิด)', k.type)}${opt('cost', 'ต้นทุนไม่เกินงบ', k.type)}${opt('value', 'ผลจริงเทียบเป้า (บาท)', k.type)}</select></td>
-   <td><input type="number" step="0.1" class="w70" id="ks-g-${i}" value="${k.target}"></td><td><input type="number" class="w70" id="ks-w-${i}" value="${k.weight}"></td><td><input id="ks-u-${i}" value="${esc(k.unit || '')}"></td><td><input id="ks-e-${i}" value="${esc(k.evidence)}"></td>
+   <td><input type="number" step="0.1" class="w70" id="ks-g-${i}" value="${k.target}"></td><td><input type="number" class="w70" id="ks-w-${i}" value="${k.weight}"></td><td><input id="ks-u-${i}" value="${esc(k.unit || '')}"></td><td><input id="ks-e-${i}" value="${esc(k.evidence)}"></td><td class="center"><input type="checkbox" id="ks-p-${i}" ${k.phone ? 'checked' : ''} title="ตัวชี้วัดการรับโทรศัพท์"></td>
    <td><button class="btn sm danger" onclick="A.kpiDel('${setId}',${i})">ลบ</button></td></tr>`).join('')}
-  <tr><th colspan="3">รวมน้ำหนัก</th><th class="${ws === 100 ? 'ok-text' : 'err'}">${ws}</th><th colspan="3">${ws === 100 ? '' : 'ต้องรวมได้ 100'}${dirty ? ' <span class="badge warn">มีการแก้ไขที่ยังไม่บันทึก</span>' : ''}</th></tr></table>
+  <tr><th colspan="3">รวมน้ำหนัก</th><th class="${ws === 100 ? 'ok-text' : 'err'}">${ws}</th><th colspan="4">${ws === 100 ? '' : 'ต้องรวมได้ 100'}${dirty ? ' <span class="badge warn">มีการแก้ไขที่ยังไม่บันทึก</span>' : ''}</th></tr></table>
   <div class="row-gap"><button class="btn" onclick="A.kpiAdd('${setId}')">+ เพิ่มตัวชี้วัด</button><button class="btn primary" onclick="A.kpiSave('${setId}')">💾 บันทึก</button><button class="btn ghost" onclick="A.kpiReset('${setId}')">คืนค่าตามเอกสาร</button></div>
   <p class="muted sm">หมายเหตุ: การแก้ไขชื่อ/เป้า/น้ำหนักมีผลกับการคำนวณย้อนหลังทั้งหมด (ข้อมูลที่กรอกไว้ยังอยู่) · ลบตัวชี้วัดแล้วข้อมูลเดิมของตัวชี้วัดนั้นจะไม่ถูกนำมาคำนวณ</p></div>`;
   const users = DB.employees.filter(e => kpiSetId(e) === setId);
@@ -436,7 +368,7 @@ PAGES.kpisettings = () => {
 };
 function kpiCollect(setId) {
   const set = S.kpiDraft[setId];
-  set.forEach((k, i) => { k.name = val('ks-n-' + i).trim(); k.type = val('ks-t-' + i); k.target = +val('ks-g-' + i); k.weight = +val('ks-w-' + i); k.unit = val('ks-u-' + i); k.evidence = val('ks-e-' + i); });
+  set.forEach((k, i) => { k.name = val('ks-n-' + i).trim(); k.type = val('ks-t-' + i); k.target = +val('ks-g-' + i); k.weight = +val('ks-w-' + i); k.unit = val('ks-u-' + i); k.evidence = val('ks-e-' + i); k.phone = $('ks-p-' + i).checked; });
 }
 A.kpiAdd = setId => { kpiCollect(setId); S.kpiDraft[setId].push({ id: uid('k'), name: 'ตัวชี้วัดใหม่', target: 95, weight: 0, type: 'rate', evidence: '', unit: 'รายการ' }); render(); };
 A.kpiDel = (setId, i) => { kpiCollect(setId); if (!confirm('ลบตัวชี้วัดนี้?')) return; S.kpiDraft[setId].splice(i, 1); render(); };
@@ -462,10 +394,10 @@ PAGES.users = () => {
    <td>${e.status === 'active' ? '<span class="badge g-A">ใช้งาน</span>' : '<span class="badge muted">ปิด</span>'}</td>
    <td><button class="btn sm" onclick="A.userPin('${e.id}')">รีเซ็ต PIN</button></td></tr>`).join('')}</table></div>
   <div class="card info-card sm"><b>สิทธิ์ตามบทบาท</b><ul>
-   <li><b>พนักงาน</b>: กรอกงานรายวัน ดู KPI/เวลา/สลิปของตนเอง ประเมินตนเอง</li>
+   <li><b>พนักงาน</b>: กรอกงานรายวัน ดู KPI/การรับโทรศัพท์/ขาดลามาสายของตนเอง ประเมินตนเอง</li>
    <li><b>หัวหน้างาน</b>: + ดู/ติดตามทีมในแผนกตนเอง มอบหมายงาน กรอกแทน บันทึกเวลา ประเมินลูกทีม</li>
    <li><b>ผู้จัดการ</b>: ดูทุกแผนก ตรวจสอบแบบประเมิน/คำขอเลื่อนตำแหน่ง</li>
-   <li><b>ฝ่ายบุคคล</b>: จัดการพนักงาน เวลา เงินเดือน ตั้งค่า KPI/ระบบ</li>
+   <li><b>ฝ่ายบุคคล</b>: จัดการข้อมูลพนักงาน เวลา ปรับเงินเดือน ตั้งค่า KPI/ระบบ</li>
    <li><b>ผู้บริหาร</b>: ทุกอย่าง + อนุมัติขั้นสุดท้าย</li></ul></div>`;
   return html;
 };
@@ -482,12 +414,13 @@ A.userPin = id => {
 /* =====================================================================
    14) ตั้งค่าทั่วไป & สำรองข้อมูล
    ===================================================================== */
+PAGES.raise = () => { S.p.tab = 'raise'; return PAGES.evaluation(); };
+
 const SETTING_FIELDS = [
   ['company', 'ชื่อบริษัท', 'text'], ['systemStart', 'วันที่เริ่มใช้ระบบ (ก่อนนี้ไม่นับว่าไม่กรอกงาน)', 'date'], ['workStart', 'เวลาเข้างาน', 'time'], ['backfillDays', 'กรอกงานย้อนหลังเองได้ (วันทำงาน)', 'number'],
   ['lateDeduct', 'หักคะแนนวินัย/มาสาย 1 ครั้ง', 'number'], ['absentDeduct', 'หักคะแนนวินัย/ขาดงาน 1 วัน', 'number'], ['missDeduct', 'หักคะแนนวินัย/ไม่กรอกงาน 1 วัน', 'number'],
-  ['ssoRate', 'ประกันสังคม (%)', 'number'], ['ssoMin', 'ฐานค่าจ้างประกันสังคมต่ำสุด', 'number'], ['ssoMax', 'ฐานค่าจ้างประกันสังคมสูงสุด', 'number'],
   ['expPerYear', 'ค่าประสบการณ์/ปี', 'number'], ['expMaxYears', 'ค่าประสบการณ์สูงสุด (ปี)', 'number'], ['abilityAllowance', 'เงินเพิ่มความสามารถระดับหัวหน้างาน', 'number'],
-  ['deductLateWage', 'หักค่าจ้างตามนาทีที่มาสาย', 'bool'], ['promoMonths', 'อายุงานในตำแหน่งก่อนเลื่อน (เดือน)', 'number'], ['promoMinScore', 'ผลประเมินขั้นต่ำเพื่อเลื่อนตำแหน่ง', 'number'],
+  ['phoneRule', 'เกณฑ์ "รับโทรศัพท์ผ่าน"', 'text'], ['promoMonths', 'อายุงานในตำแหน่งก่อนเลื่อน (เดือน)', 'number'], ['promoMinScore', 'ผลประเมินขั้นต่ำเพื่อเลื่อนตำแหน่ง', 'number'],
   ['skillPass', 'เกณฑ์ผ่านทดสอบทักษะ', 'number'], ['probationDays', 'ทดลองงาน (วัน)', 'number'], ['probationPassGeneral', 'ผ่านโปร พนักงานทั่วไป ≥', 'number'], ['probationPassLead', 'ผ่านโปร หัวหน้างาน (G4) ≥', 'number']
 ];
 PAGES.settings = () => {
@@ -534,20 +467,10 @@ A.restore = input => {
 A.resetDemo = () => { if (!confirm('ล้างข้อมูลทั้งหมดและสร้างข้อมูลตัวอย่างใหม่?')) return; DB = seedDB(); saveDB(); ME = empById(ME.id); toast('สร้างข้อมูลตัวอย่างใหม่แล้ว'); render(); };
 
 /* =====================================================================
-   15) Audit log
-   ===================================================================== */
-PAGES.audit = () => {
-  const q = (S.p.q || '').toLowerCase();
-  const rows = DB.audit.filter(a => !q || (a.action + a.detail + a.by).toLowerCase().includes(q)).slice(0, 300);
-  return pageHead('🕵️ ประวัติการแก้ไข (Audit log)', 'ทุกการบันทึก/แก้ไข/อนุมัติ ถูกเก็บว่าใครทำ เมื่อไหร่', `<input placeholder="ค้นหา" value="${esc(S.p.q || '')}" onchange="A.set('q', this.value)">`) +
-    `<div class="card table-wrap"><table class="tbl sm"><tr><th>เวลา</th><th>ผู้ทำ</th><th>การกระทำ</th><th>รายละเอียด</th></tr>${rows.map(a => `<tr><td>${thDate(a.at.slice(0, 10))} ${a.at.slice(11, 16)}</td><td>${esc((empById(a.by) || {}).name || a.by)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')}</table></div>`;
-};
-
-/* =====================================================================
-   16) หลักเกณฑ์ & ข้อเสนอเพิ่มเติม
+   16) หลักเกณฑ์
    ===================================================================== */
 PAGES.guide = () => {
-  return pageHead('📘 หลักเกณฑ์ & ข้อเสนอเพิ่มเติม', 'สรุปจากคู่มือมาตรฐานค่าตอบแทนและการประเมินผลการปฏิบัติงาน (ฉบับร่างเสนอผู้บริหารอนุมัติ) + บันทึกลายมือ') + `
+  return pageHead('📘 หลักเกณฑ์การประเมิน', 'สรุปจากคู่มือมาตรฐานค่าตอบแทนและการประเมินผลการปฏิบัติงาน (ฉบับร่างเสนอผู้บริหารอนุมัติ) + บันทึกลายมือ') + `
   <div class="card"><h3>2. มาตรฐานเงินเดือนแรกเข้า</h3><div class="table-wrap"><table class="tbl"><tr><th>วุฒิ / ตำแหน่ง</th><th>ก่อนผ่านโปร</th><th>หลังผ่านโปร</th></tr>${STARTING_PAY.map(s => `<tr><td>${esc(s.edu)}</td><td>${esc(s.before)}</td><td>${money(s.after)} ${esc(s.afterNote)}</td></tr>`).join('')}</table></div><p class="muted sm">ตรวจสอบค่าจ้างขั้นต่ำพื้นที่ (ภูเก็ต) และกฎหมายก่อนใช้จริง</p></div>
   <div class="card"><h3>3. เงินเพิ่ม</h3><ul><li>ประสบการณ์ตรงสายเฉพาะตำแหน่งที่ใช้ทักษะ: ปีละ 500 บาท สูงสุด 2 ปี (ไม่เกิน 1,000) ต้องมีหลักฐานและทดสอบได้</li><li>เงินเพิ่มความสามารถระดับหัวหน้างาน 2,000 บาท เมื่อผ่านการประเมิน อนุมัติได้ทุกเวลา ไม่ต้องรอผ่านโปร (ฐาน 15,000 + 2,000 = 17,000)</li><li>ไม่รับเงินเพิ่มทั้งสองประเภทพร้อมกัน</li></ul></div>
   <div class="card"><h3>4. ระดับตำแหน่ง</h3><div class="table-wrap"><table class="tbl"><tr><th>ระดับ</th><th>ลักษณะงาน</th><th>ช่วงเงินเดือน</th></tr>${Object.keys(GRADES).map(g => `<tr><td>${g}</td><td>${esc(GRADES[g].name)}${g === 'G4' ? ' (หัวหน้างาน)' : ''}</td><td>${money(GRADES[g].min)}–${money(GRADES[g].max)}</td></tr>`).join('')}</table></div>
@@ -557,25 +480,11 @@ PAGES.guide = () => {
    <div class="table-wrap"><table class="tbl"><tr><th>หัวข้อ</th><th>ทั่วไป</th><th>หัวหน้า/บริหาร G4+</th></tr>${EVAL_SECTIONS.map((s, i) => `<tr><td>${esc(s.name)}</td><td>${EVAL_WEIGHTS.general[i]}</td><td>${EVAL_WEIGHTS.lead[i]}</td></tr>`).join('')}</table></div>
    <div class="table-wrap"><table class="tbl"><tr><th>ระดับ</th><th>คะแนน</th><th>ช่วงปรับที่เสนอ</th></tr>${GRADE_BANDS.map((b, i) => `<tr><td>${b.g}</td><td>${i === 0 ? '90–100' : i === GRADE_BANDS.length - 1 ? 'ต่ำกว่า 60' : `${b.min} ถึงต่ำกว่า ${GRADE_BANDS[i - 1].min}`}</td><td>${b.raise[1] ? `${b.raise[0]}–${b.raise[1]}%` : '0%'} ${b.note ? '/ ' + b.note : ''}</td></tr>`).join('')}</table></div>
    <p class="sm">ตัวอย่างทั่วไป: 90, 80, 80, 90, 70 → 45 + 16 + 12 + 9 + 3.5 = <b>85.5</b> (ระดับ B)</p></div>
-  <div class="card"><h3>ข้อเสนอเพิ่มเติมสำหรับระบบ (ยังไม่อยู่ในเอกสาร)</h3><ol>
-   <li><b>แจ้งเตือนผ่าน LINE OA</b> — เตือนพนักงานที่ยังไม่กรอกงาน 08:00 วันถัดไป และสรุปให้หัวหน้า 09:00 (ในต้นแบบเป็นการแจ้งเตือนในระบบ)</li>
-   <li><b>เชื่อมเครื่องสแกนนิ้ว/แอปลงเวลา</b> — นำเข้าเวลาเข้างานอัตโนมัติ (ในต้นแบบมีนำเข้า CSV แล้ว)</li>
-   <li><b>ระบบใบลาออนไลน์</b> — ขออนุมัติลา หัวหน้าอนุมัติ ตัดสิทธิ์วันลาคงเหลือ (ลาป่วย 30 วัน/ปี ลากิจ ลาพักร้อนตามอายุงาน)</li>
-   <li><b>ทะเบียนใบขับขี่/เอกสารรถ</b> — แจ้งเตือนก่อนหมดอายุ (ในต้นแบบมีของใบขับขี่แล้ว) และเพิ่ม พ.ร.บ./ภาษีรถ/ประกันรถ</li>
-   <li><b>บันทึกอุบัติเหตุ/ความเสียหาย</b> — ผูกกับคะแนนความปลอดภัยและ KPI ของคนขับ/ยกสินค้า</li>
-   <li><b>ค่าเที่ยวคนขับอัตโนมัติ</b> — ดึงจำนวนเที่ยวจากระบบจัดรถ/GPS แทนการกรอกมือ</li>
-   <li><b>OT และการอนุมัติ OT</b> — คำนวณอัตรา 1.5/3 เท่าตามกฎหมาย</li>
-   <li><b>รายงานภาษี/ประกันสังคม</b> — ภ.ง.ด.1, สปส.1-10, หนังสือรับรอง 50 ทวิ ประจำปี</li>
-   <li><b>การฝึกอบรม & แผนพัฒนา</b> — ติดตามแผนพัฒนาที่ได้จากผลประเมิน D</li>
-   <li><b>ทรัพย์สินที่มอบให้พนักงาน</b> — ชุดยูนิฟอร์ม อุปกรณ์ เครื่องมือ (คืนเมื่อลาออก)</li>
-   <li><b>ให้ Claude (AI) ช่วยเก็บ/สรุป KPI</b> — อ่านรูปถ่ายใบงาน/ใบส่งของ แล้วกรอกตัวเลขให้อัตโนมัติ และสรุปผลรายเดือนให้ผู้บริหาร (ตามบันทึกในหน้า 6)</li>
-   <li><b>ระบบจริงบนเซิร์ฟเวอร์</b> — ฐานข้อมูลกลาง เข้ารหัส PIN แบ็กอัปอัตโนมัติ ใช้ได้ทุกเครื่องพร้อมกัน</li></ol></div>
   <div class="card"><h3>ประเด็นที่ต้องยืนยันก่อนใช้จริง</h3><ol>
    <li>ปวส./แคชเชียร์ ปวส.–ป.ตรี ก่อนผ่านโปรเป็นรายวัน อัตราเท่าไหร่ (ต้นแบบใช้ 435 บาท/วัน ≈ 13,000 ÷ 30)</li>
    <li>G4/G5 ต้องมีอายุงานขั้นต่ำกี่ปี (ลายมือเขียนข้าง G4/G5 อ่านได้ว่า "อายุงาน 5 ปี")</li>
-   <li>พนักงานขับรถ: ใช้ "โบนัสเที่ยว/โบนัสพิเศษ" แทนฐานเงินเดือนหรือไม่ อัตราต่อเที่ยวเท่าไหร่</li>
    <li>หักคะแนนวินัย: มาสาย/ขาด/ไม่กรอกงาน ครั้งละกี่คะแนน (ต้นแบบ 2/10/2)</li>
    <li>วันทำงานของบริษัท (ต้นแบบ จ.–ส.) และเวลาเข้างาน (08:00)</li>
-   <li>ภาษีหัก ณ ที่จ่ายจะคำนวณในระบบ หรือให้บัญชีกรอก</li>
+   <li>การรับโทรศัพท์: เกณฑ์ "ผ่าน" คืออะไร และตำแหน่งไหนบ้างที่ต้องเก็บ (ตอนนี้ใช้กับแคชเชียร์)</li>
    <li>ข้อ 12 ของเอกสาร: Job Grade, เป้าหมาย KPI, สัดส่วนคะแนน, เกณฑ์ทักษะ 80, อัตราเลื่อน 5%, การจัดพนักงานเดิม และงบประมาณ</li></ol></div>`;
 };

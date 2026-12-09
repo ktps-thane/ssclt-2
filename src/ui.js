@@ -30,12 +30,11 @@ const PERM = {
   attendance: ['employee', 'head', 'manager', 'hr', 'exec'],
   evaluation: ['employee', 'head', 'manager', 'hr', 'exec'],
   promotion: ['head', 'manager', 'hr', 'exec'],
-  payroll: ['hr', 'exec'],
-  payslip: ['employee', 'head', 'manager', 'hr', 'exec'],
+  phone: ['employee', 'head', 'manager', 'hr', 'exec'],
+  raise: ['hr', 'exec'],
   kpisettings: ['hr', 'exec'],
   users: ['hr', 'exec'],
   settings: ['hr', 'exec'],
-  audit: ['hr', 'exec'],
   guide: ['employee', 'head', 'manager', 'hr', 'exec']
 };
 const can = page => !!ME && (PERM[page] || []).includes(ME.role);
@@ -51,13 +50,12 @@ const canEditEmpData = e => isAdmin() || (ME.role === 'head' && e.dept === ME.de
 
 const NAV = [
   { group: 'หน้าหลัก', items: [['dashboard', '🏠', 'แดชบอร์ด']] },
-  { group: 'งานประจำวัน & KPI', items: [['daily', '📝', 'บันทึกงานรายวัน'], ['mykpi', '📊', 'KPI ของฉัน / รายบุคคล'], ['tasks', '📌', 'งานที่มอบหมาย']] },
-  { group: 'ติดตามทีม / แผนก', items: [['compliance', '🔔', 'ติดตามการกรอกงาน'], ['deptkpi', '🏆', 'KPI รายแผนก']] },
-  { group: 'งานบุคคล', items: [['employees', '👥', 'รายชื่อพนักงาน & ประวัติ/อายุงาน'], ['attendance', '⏰', 'ขาด ลา มาสาย (วินัย)']] },
-  { group: 'ประเมินผล', items: [['evaluation', '✅', 'ประเมินผลการปฏิบัติงาน'], ['promotion', '⬆️', 'ทดสอบ & เลื่อนตำแหน่ง']] },
-  { group: 'เงินเดือน', items: [['payroll', '💵', 'ทำเงินเดือน (Payroll)'], ['payslip', '🧾', 'สลิปเงินเดือน']] },
-  { group: 'ตั้งค่าระบบ', items: [['kpisettings', '🎯', 'ตั้งค่า KPI รายตำแหน่ง'], ['users', '🔑', 'ผู้ใช้ & รหัสเข้าระบบ'], ['settings', '⚙️', 'ตั้งค่าทั่วไป & สำรองข้อมูล'], ['audit', '🕵️', 'ประวัติการแก้ไข (Audit log)']] },
-  { group: 'ช่วยเหลือ', items: [['guide', '📘', 'หลักเกณฑ์ & ข้อเสนอเพิ่มเติม']] }
+  { group: '1. KPI ในงาน', items: [['daily', '📝', 'บันทึกงานรายวัน'], ['mykpi', '📊', 'KPI รายบุคคล'], ['deptkpi', '🏆', 'KPI รายแผนก'], ['compliance', '🔔', 'ติดตามการกรอกงาน'], ['tasks', '📌', 'งานที่หัวหน้ามอบหมาย']] },
+  { group: '2. รับโทรศัพท์', items: [['phone', '📞', 'สรุปการรับโทรศัพท์']] },
+  { group: '3. วินัย', items: [['attendance', '⏰', 'ขาด ลา มาสาย']] },
+  { group: '4. ประเมิน & เงินเดือน', items: [['evaluation', '✅', 'ประเมินผลการปฏิบัติงาน'], ['raise', '💰', 'ปรับเงินเดือนประจำปี'], ['promotion', '⬆️', 'ทดสอบ & เลื่อนตำแหน่ง']] },
+  { group: '5. ข้อมูลพนักงาน', items: [['employees', '👥', 'รายชื่อพนักงาน & อายุงาน']] },
+  { group: 'ตั้งค่า', items: [['kpisettings', '🎯', 'ตั้งค่า KPI'], ['users', '🔑', 'ผู้ใช้ & รหัสเข้าระบบ'], ['settings', '⚙️', 'ตั้งค่าทั่วไป & สำรองข้อมูล'], ['guide', '📘', 'หลักเกณฑ์การประเมิน']] }
 ];
 
 /* ---------- แจ้งเตือน ---------- */
@@ -94,11 +92,6 @@ function notifications() {
       });
     });
   }
-  // ใบขับขี่ใกล้หมดอายุ
-  DB.employees.filter(e => e.status === 'active' && e.licenseExp && (e.id === ME.id || seesAll() || (ME.role === 'head' && e.dept === ME.dept))).forEach(e => {
-    const diff = Math.round((parseD(e.licenseExp) - parseD(t)) / 864e5);
-    if (diff <= 30) out.push({ lvl: diff < 0 ? 'danger' : 'warn', text: `ใบขับขี่ของ ${e.name} ${diff < 0 ? 'หมดอายุแล้ว' : 'จะหมดอายุในอีก ' + diff + ' วัน'} (${thDate(e.licenseExp)})`, go: ['employees', { id: e.id }] });
-  });
   return out;
 }
 
@@ -122,7 +115,7 @@ function render() {
     <div class="brand"><b>SSC HR & KPI</b><small>${esc(DB.settings.company)}</small></div>
     <div class="spacer"></div>
     <button class="icon-btn bell" onclick="A.toggleBell()" aria-label="แจ้งเตือน">🔔${notes.length ? `<span class="dot">${notes.length}</span>` : ''}</button>
-    <div class="user-chip" onclick="A.go('payslip')" title="${esc(ROLES[ME.role])}"><b>${esc(ME.nick || ME.name)}</b><small>${esc(ROLES[ME.role])} · ${esc(deptName(ME.dept))}</small></div>
+    <div class="user-chip" onclick="A.changePin()" title="${esc(ROLES[ME.role])}"><b>${esc(ME.nick || ME.name)}</b><small>${esc(ROLES[ME.role])} · ${esc(deptName(ME.dept))}</small></div>
     <button class="btn ghost sm" onclick="A.logout()">ออกจากระบบ</button>
   </header>
   <div id="bell" class="bell-panel hidden">${notes.length ? notes.map((n, i) => `<div class="note ${n.lvl}" onclick="A.openNote(${i})">${esc(n.text)}</div>`).join('') : '<div class="muted p">ไม่มีการแจ้งเตือน 🎉</div>'}</div>

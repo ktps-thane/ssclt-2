@@ -4,7 +4,7 @@
    ===================================================================== */
 
 const STORE_KEY = 'ssc_hr_kpi_v1';
-const DATA_VERSION = 1;
+const DATA_VERSION = 2;
 
 /* ---------- นโยบายจากเอกสาร ---------- */
 const ROLES = {
@@ -114,7 +114,7 @@ const KPI_TEMPLATES = {
     { id: 'k1', name: 'ยอดรับชำระถูกต้อง', target: 100, weight: 35, type: 'rate', evidence: 'ใบรับเงิน/ยอดปิด', unit: 'รายการรับชำระ' },
     { id: 'k2', name: 'เอกสารถูกต้อง', target: 99.5, weight: 25, type: 'rate', evidence: 'สุ่มตรวจเอกสาร', unit: 'เอกสาร' },
     { id: 'k3', name: 'ปิดยอดตรงเวลา', target: 100, weight: 20, type: 'rate', evidence: 'เวลาปิดยอด', unit: 'รอบปิดยอด' },
-    { id: 'k4', name: 'บริการผ่านเกณฑ์ (รับโทรศัพท์)', target: 90, weight: 10, type: 'rate', evidence: 'แบบตรวจบริการ', unit: 'สาย/ครั้งบริการ' },
+    { id: 'k4', name: 'รับโทรศัพท์ผ่านเกณฑ์', target: 90, weight: 10, type: 'rate', evidence: 'แบบตรวจบริการ', unit: 'สายโทรเข้า', phone: true },
     { id: 'k5', name: 'แก้รายการผิดปกติทันเวลา (ภายในวัน)', target: 100, weight: 10, type: 'rate', evidence: 'ทะเบียนปัญหา', unit: 'รายการผิดปกติ' }
   ],
   checker: [
@@ -203,10 +203,9 @@ const DEFAULT_SETTINGS = {
   lateDeduct: 2,                       // หักคะแนนวินัย ต่อการมาสาย 1 ครั้ง
   absentDeduct: 10,                    // ต่อการขาดงาน 1 วัน
   missDeduct: 2,                       // ต่อการไม่กรอกงาน 1 วัน
-  ssoRate: 5, ssoMin: 1650, ssoMax: 17500,
   expPerYear: 500, expMaxYears: 2,
   abilityAllowance: 2000,
-  deductLateWage: false,
+  phoneRule: 'รับสายภายใน 3 ครั้งที่ดัง พูดสุภาพ ให้ข้อมูลถูกต้อง และไม่มีร้องเรียน',
   promoMonths: 36,                     // อายุงานในตำแหน่งเดิม 3 ปี
   promoMinScore: 85,
   skillPass: 80,
@@ -279,16 +278,15 @@ function seedDB() {
   const daysAgo = n => addDays(t, -n);
   const E = (o) => Object.assign({
     pin: '1234', role: 'employee', status: 'active', payType: 'monthly', dailyRate: 0, salary: 0,
-    expYears: 0, expAllowance: false, abilityAllowance: false, tripRate: 0, studentLoan: 0, groupInsurance: 150,
-    sso: true, probationPassed: true, kpiSet: '', phone: '', email: '', address: '', bank: '', bankAcc: '',
-    emergency: '', licenseNo: '', licenseExp: '', birth: '', note: '', history: []
+    expYears: 0, expAllowance: false, abilityAllowance: false,
+    probationPassed: true, kpiSet: '', phone: '', note: '', history: []
   }, o);
   const emps = [
-    E({ id: 'EX01', name: 'คุณสุชาติ ศรีภูเก็ต', nick: 'ผู้บริหาร', dept: 'management', position: 'ผู้บริหาร', grade: 'G6', role: 'exec', pin: '9999', salary: 50000, startDate: yearsAgo(15), positionStart: yearsAgo(15), edu: 'ปริญญาตรี', kpiSet: 'none', groupInsurance: 0 }),
+    E({ id: 'EX01', name: 'คุณสุชาติ ศรีภูเก็ต', nick: 'ผู้บริหาร', dept: 'management', position: 'ผู้บริหาร', grade: 'G6', role: 'exec', pin: '9999', salary: 50000, startDate: yearsAgo(15), positionStart: yearsAgo(15), edu: 'ปริญญาตรี', kpiSet: 'none' }),
     E({ id: 'MG01', name: 'นายวิชัย มั่นคง', nick: 'ชัย', dept: 'management', position: 'ผู้จัดการทั่วไป', grade: 'G6', role: 'manager', pin: '8888', salary: 38000, startDate: yearsAgo(9), positionStart: yearsAgo(4), edu: 'ปริญญาตรี', kpiSet: 'manager' }),
     E({ id: 'HR01', name: 'นางสาวสมศรี ใจดี', nick: 'ศรี', dept: 'admin', position: 'เจ้าหน้าที่บุคคล', grade: 'G3', role: 'hr', pin: '1111', salary: 16500, startDate: yearsAgo(5, 2), positionStart: yearsAgo(2), edu: 'ปริญญาตรี', expYears: 2, expAllowance: true, kpiSet: 'admin' }),
-    E({ id: 'CA01', name: 'นางสาวกนกวรรณ ทองดี', nick: 'กนก', dept: 'cashier', position: 'หัวหน้าแคชเชียร์', grade: 'G4', role: 'head', salary: 18500, startDate: yearsAgo(6), positionStart: yearsAgo(2, 3), edu: 'ปริญญาตรี', abilityAllowance: true, kpiSet: 'head', studentLoan: 1200 }),
-    E({ id: 'CA02', name: 'นางสาวปิยะดา สุขใจ', nick: 'ปิ่น', dept: 'cashier', position: 'แคชเชียร์', grade: 'G1', salary: 12000, startDate: yearsAgo(1, 4), positionStart: yearsAgo(1, 4), edu: 'ปวช.', studentLoan: 850 }),
+    E({ id: 'CA01', name: 'นางสาวกนกวรรณ ทองดี', nick: 'กนก', dept: 'cashier', position: 'หัวหน้าแคชเชียร์', grade: 'G4', role: 'head', salary: 18500, startDate: yearsAgo(6), positionStart: yearsAgo(2, 3), edu: 'ปริญญาตรี', abilityAllowance: true, kpiSet: 'head' }),
+    E({ id: 'CA02', name: 'นางสาวปิยะดา สุขใจ', nick: 'ปิ่น', dept: 'cashier', position: 'แคชเชียร์', grade: 'G1', salary: 12000, startDate: yearsAgo(1, 4), positionStart: yearsAgo(1, 4), edu: 'ปวช.' }),
     E({ id: 'CA03', name: 'นายธนพล แก้วมณี', nick: 'ต้น', dept: 'cashier', position: 'แคชเชียร์', grade: 'G2', salary: 13500, startDate: yearsAgo(3, 6), positionStart: yearsAgo(3, 6), edu: 'ปวส.', expYears: 1, expAllowance: true }),
     E({ id: 'CH01', name: 'นายสมชาย ใจกล้า', nick: 'ชาย', dept: 'checker', position: 'เช็คเกอร์', grade: 'G2', salary: 13800, startDate: yearsAgo(4), positionStart: yearsAgo(4), edu: 'ม.6' }),
     E({ id: 'CH02', name: 'นายอนุชา ภูผา', nick: 'นุ', dept: 'checker', position: 'เช็คเกอร์', grade: 'G1', salary: 13000, startDate: yearsAgo(0, 8), positionStart: yearsAgo(0, 8), edu: 'ม.3' }),
@@ -296,10 +294,10 @@ function seedDB() {
     E({ id: 'AC01', name: 'นางสาวมาลัย บุญมา', nick: 'มาลัย', dept: 'accounting', position: 'เจ้าหน้าที่บัญชี', grade: 'G2', salary: 15000, startDate: yearsAgo(2, 2), positionStart: yearsAgo(2, 2), edu: 'ปริญญาตรี' }),
     E({ id: 'PU01', name: 'นายประเสริฐ ดีมาก', nick: 'เสริฐ', dept: 'purchasing', position: 'เจ้าหน้าที่จัดซื้อ', grade: 'G2', salary: 14500, startDate: yearsAgo(2, 9), positionStart: yearsAgo(2, 9), edu: 'ปวส.' }),
     E({ id: 'MT01', name: 'นายเกรียงไกร ช่างดี', nick: 'ไกร', dept: 'maintenance', position: 'ช่างซ่อมบำรุง', grade: 'G3', salary: 17000, startDate: yearsAgo(7), positionStart: yearsAgo(3, 4), edu: 'ปวส.', expYears: 2, expAllowance: true }),
-    E({ id: 'DR01', name: 'นายบุญเลิศ ขับดี', nick: 'เลิศ', dept: 'driver', position: 'หัวหน้าพนักงานขับรถ', grade: 'G4', role: 'head', salary: 18000, startDate: yearsAgo(8), positionStart: yearsAgo(1, 6), edu: 'ม.6', abilityAllowance: true, tripRate: 150, kpiSet: 'head', licenseNo: 'ท.2 12345678', licenseExp: addDays(t, 21) }),
-    E({ id: 'DR02', name: 'นายสุรชัย ทางไกล', nick: 'ชัย', dept: 'driver', position: 'พนักงานขับรถ', grade: 'G2', salary: 14000, startDate: yearsAgo(3, 2), positionStart: yearsAgo(3, 2), edu: 'ม.3', tripRate: 150, licenseNo: 'ท.2 87654321', licenseExp: addDays(t, 400) }),
-    E({ id: 'LD01', name: 'นายวีระ แข็งแรง', nick: 'วี', dept: 'loader', position: 'พนักงานยกสินค้า', grade: 'G1', payType: 'daily', dailyRate: 400, salary: 12000, probationPassed: false, startDate: daysAgo(55), positionStart: daysAgo(55), edu: 'ม.3', groupInsurance: 0 }),
-    E({ id: 'CS01', name: 'นางสาวอรอุมา ยิ้มแย้ม', nick: 'อร', dept: 'cs', position: 'เจ้าหน้าที่บริการลูกค้า', grade: 'G1', payType: 'daily', dailyRate: 435, salary: 13000, probationPassed: false, startDate: daysAgo(28), positionStart: daysAgo(28), edu: 'ปวส.', groupInsurance: 0 }),
+    E({ id: 'DR01', name: 'นายบุญเลิศ ขับดี', nick: 'เลิศ', dept: 'driver', position: 'หัวหน้าพนักงานขับรถ', grade: 'G4', role: 'head', salary: 18000, startDate: yearsAgo(8), positionStart: yearsAgo(1, 6), edu: 'ม.6', abilityAllowance: true, kpiSet: 'head' }),
+    E({ id: 'DR02', name: 'นายสุรชัย ทางไกล', nick: 'ชัย', dept: 'driver', position: 'พนักงานขับรถ', grade: 'G2', salary: 14000, startDate: yearsAgo(3, 2), positionStart: yearsAgo(3, 2), edu: 'ม.3' }),
+    E({ id: 'LD01', name: 'นายวีระ แข็งแรง', nick: 'วี', dept: 'loader', position: 'พนักงานยกสินค้า', grade: 'G1', payType: 'daily', dailyRate: 400, salary: 12000, probationPassed: false, startDate: daysAgo(55), positionStart: daysAgo(55), edu: 'ม.3' }),
+    E({ id: 'CS01', name: 'นางสาวอรอุมา ยิ้มแย้ม', nick: 'อร', dept: 'cs', position: 'เจ้าหน้าที่บริการลูกค้า', grade: 'G1', payType: 'daily', dailyRate: 435, salary: 13000, probationPassed: false, startDate: daysAgo(28), positionStart: daysAgo(28), edu: 'ปวส.' }),
     E({ id: 'AD01', name: 'นางสาวสุดารัตน์ เรียบร้อย', nick: 'ดา', dept: 'admin', position: 'ธุรการ', grade: 'G1', salary: 12500, startDate: yearsAgo(1, 1), positionStart: yearsAgo(1, 1), edu: 'ปวส.' })
   ];
   emps.forEach(e => e.history.push({ date: e.startDate, event: `เริ่มงาน ตำแหน่ง${e.position} (${e.grade})` }));
@@ -311,7 +309,7 @@ function seedDB() {
     kpiSets: JSON.parse(JSON.stringify(KPI_TEMPLATES)),
     employees: emps,
     daily: {}, attendance: {}, tasks: [], evaluations: [], promotions: [],
-    payroll: {}, payrollLock: {}, notices: [], audit: []
+    notices: [], audit: []
   };
   DB = db;
 
@@ -494,47 +492,6 @@ function annualScore(empId, year) {
   const vals = [a, b].filter(v => v && v.status === 'approved' && v.total != null).map(v => v.total);
   if (!vals.length) return null;
   return { avg: Math.round(vals.reduce((x, y) => x + y, 0) / vals.length * 10) / 10, h1: a && a.status === 'approved' ? a.total : null, h2: b && b.status === 'approved' ? b.total : null, rounds: vals.length };
-}
-
-/* ---------- เงินเดือน ---------- */
-function estTaxMonthly(grossMonthly, ssoMonthly) {
-  const income = grossMonthly * 12;
-  const expense = Math.min(income * 0.5, 100000);
-  const net = Math.max(0, income - expense - 60000 - ssoMonthly * 12);
-  const br = [[150000, 0], [300000, 5], [500000, 10], [750000, 15], [1000000, 20], [2000000, 25], [5000000, 30], [Infinity, 35]];
-  let tax = 0, prev = 0;
-  for (const [cap, rate] of br) { if (net > prev) tax += (Math.min(net, cap) - prev) * rate / 100; prev = cap; }
-  return Math.round(tax / 12);
-}
-function payrollCalc(e, ym) {
-  const s = DB.settings;
-  const adj = (DB.payroll[ym] || {})[e.id] || {};
-  const end = monthEnd(ym);
-  const c = attSummary(e, ym + '-01', end);
-  let base = 0, absentDed = 0, paidDays = 0;
-  if (e.payType === 'daily') {
-    paidDays = c.present + c.late + c.sick + c.personal + c.vacation;
-    base = Math.round((+e.dailyRate || 0) * paidDays);
-  } else {
-    base = +e.salary || 0;
-    absentDed = Math.round(base / 30 * c.absent);
-  }
-  const perMin = (e.payType === 'daily' ? (+e.dailyRate || 0) : (+e.salary || 0) / 30) / 8 / 60;
-  const lateDed = s.deductLateWage ? Math.round(perMin * c.lateMin) : 0;
-  let expAllow = 0, abilityAllow = 0;
-  if (e.abilityAllowance) abilityAllow = +s.abilityAllowance;          // ไม่รับเงินเพิ่มทั้งสองประเภทพร้อมกัน
-  else if (e.expAllowance) expAllow = Math.min(+e.expYears || 0, +s.expMaxYears) * +s.expPerYear;
-  const trips = +adj.trips || 0;
-  const tripPay = Math.round(trips * (+e.tripRate || 0));
-  const ot = +adj.ot || 0, otherInc = +adj.otherIncome || 0;
-  const gross = base - absentDed - lateDed + expAllow + abilityAllow + tripPay + ot + otherInc;
-  const sso = e.sso === false ? 0 : Math.round(Math.min(Math.max(gross, +s.ssoMin), +s.ssoMax) * +s.ssoRate / 100);
-  const loan = +e.studentLoan || 0;
-  const ins = +e.groupInsurance || 0;
-  const tax = (adj.tax !== undefined && adj.tax !== '' && adj.tax !== null) ? +adj.tax : estTaxMonthly(gross, sso);
-  const advance = +adj.advance || 0, otherDed = +adj.otherDeduct || 0;
-  const totalDed = sso + loan + ins + tax + advance + otherDed;
-  return { ym, e, c, paidDays, base, absentDed, lateDed, expAllow, abilityAllow, trips, tripPay, ot, otherInc, gross, sso, loan, ins, tax, taxManual: adj.tax !== undefined && adj.tax !== '' && adj.tax !== null, advance, otherDed, totalDed, net: gross - totalDed };
 }
 
 /* ---------- การเลื่อนตำแหน่ง ---------- */
